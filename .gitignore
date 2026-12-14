@@ -3,7 +3,6 @@
 
 vendor/
 composer.lock
-package-lock.json
 
 .php_cs.cache
 tests/.phpunit.result.cache

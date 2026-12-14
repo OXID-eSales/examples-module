@@ -23,8 +23,9 @@ This module also comes with all the quality tools OXID recommends to use.
 6. [Development installation](#development-installation)
 7. [Development installation on OXID eShop SDK](#development-installation-on-oxid-eshop-sdk)
 8. [Things to be aware of](#things-to-be-aware-of)
-9. [Running tests and quality tools](#running-tests-and-quality-tools)
-10. [Additional info](#additional-info)
+9. [Building the frontend assets](#building-the-frontend-assets)
+10. [Running tests and quality tools](#running-tests-and-quality-tools)
+11. [Additional info](#additional-info)
 
 ## Branch compatibility
 
@@ -137,7 +138,7 @@ The repository contains examples of following cases and more:
     * `ddoe_wysiwyg_summernote_options` block - customize editor options (toolbar, fonts, etc.) via `Object.assign()`
 
 * [Building frontend assets with Vite](vite.config.js)
-  * TypeScript and SCSS sources live in [node_build](node_build) and are built into `assets/out/build` with `npm install && npm run build` (or `npm run watch` during development)
+  * TypeScript and SCSS sources live in [node_build](node_build) and are built into `assets/out/build` with `npm ci && npm run build` (or `npm run watch` during development), see [Building the frontend assets](#building-the-frontend-assets)
   * the TypeScript is split into ES modules ([user info service](node_build/js/User/UserInfoService.ts) behind an [interface](node_build/js/User/UserInfoServiceInterface.ts), [greeting button component](node_build/js/Greeting/GreetingButtonComponent.ts) that gets the service injected through its constructor); the [entry file](node_build/js/main.ts) creates and wires them together, like the DI container does in PHP; Vite compiles and bundles them into one `main.min.js`
   * the build checks the types first and stops on errors; `npm run typecheck` runs only the check (settings in [tsconfig.json](tsconfig.json))
   * the built files are included in the [header template](views/twig/extensions/themes/default/layout/header.html.twig) via `{{ style() }}` and `{{ script() }}`; template values (like the session token) are passed to the script through `data-` attributes
@@ -322,6 +323,64 @@ namespace needs to point there. In our case this looks like
 ```
 
 
+## Building the frontend assets
+
+### Requirements
+
+> [!NOTE]
+> If the environment was prepared with `recipes/setup-development.sh`, the node container is
+> built with the correct versions, so everything is already prepared for you.
+
+Otherwise, make sure the following versions are used:
+
+- Node 26
+- npm 11.21
+
+On the SDK, set `NODE_VERSION=26` in the SDK's `.env` file and rebuild the container with
+`docker compose build node`.
+
+Everyone working on the module should use the same versions, so builds behave the same for everyone
+and upgrades happen deliberately, not whenever a container gets rebuilt.
+
+### Installing the dependencies
+
+The SDK's node container opens in the module root, so the commands can run there directly:
+
+```shell
+make node
+npm ci
+```
+
+`npm ci` installs exactly the versions from the committed `package-lock.json` and never changes the file.
+Run it after cloning, after pulling, and when switching branches.
+
+### Building
+
+```shell
+npm run build
+```
+
+To rebuild automatically on SCSS and TypeScript changes during development, start the watcher:
+
+```shell
+npm run watch
+```
+
+### Updating the dependencies
+
+Dependency updates are a separate change, not part of feature work:
+
+```shell
+npm outdated                  # list the outdated packages
+npm update [<package>]        # update within the ranges from package.json
+npm install <package>@latest  # move to a new major version
+npm audit fix                 # apply security fixes
+```
+
+Commit `package.json` and `package-lock.json` together in their own commit. If a merge conflict
+occurs in `package-lock.json`, resolve the conflicts in `package.json` first, then run `npm install`
+to regenerate the lock file. Do not edit the lock file by hand.
+
 ## Running tests and quality tools
 
 Check the ``scripts`` section in the composer.json of the module to get more insight of
@@ -339,7 +398,7 @@ The TypeScript sources in `node_build/js` are tested with [Vitest](https://vites
 The tests are in [tests/Js](tests/Js), the configuration in [tests/vitest.config.js](tests/vitest.config.js):
 
 ```bash
-$ npm install
+$ npm ci
 $ npm run typecheck
 $ npm test
 $ npm run test:coverage
